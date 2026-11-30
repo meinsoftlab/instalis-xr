@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>INSTALIS-XR | Media Pembelajaran Interaktif AR/VR & GenAI — Praktek Instalasi Listrik 1</title>
+  <style>
+    :root {
+      --bg-dark: #0e1726;
+      --bg-panel: rgba(16, 26, 43, 0.94);
+      --bg-card: rgba(25, 39, 64, 0.88);
+      --border: rgba(148, 163, 184, 0.24);
+      --gold: #d4a359;
+      --gold-soft: rgba(212, 163, 89, 0.16);
+      --teal: #14b8a6;
+      --emerald: #22c55e;
+      --amber: #f59e0b;
+      --rose: #ef4444;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --font-sans: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg-dark); color: var(--text);
+      font-family: var(--font-sans); font-size: 14px;
+      user-select: none; -webkit-user-select: none;
+    }
+
+    /* Layout Shell */
+    #app {
+      display: grid;
+      grid-template-rows: 58px 1fr;
+      grid-template-columns: 1fr 390px;
+      width: 100vw; height: 100vh;
+    }
+
+    /* Top Header Bar */
+    header {
+      grid-column: 1 / -1;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px;
+      background: linear-gradient(90deg, #0b1320 0%, #15243c 65%, #1c2c42 100%);
+      border-bottom: 2px solid var(--gold);
+      z-index: 30;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--gold), #9a6d28);
+      display: grid; place-items: center; font-weight: 800; color: #0e1726;
+      font-size: 15px; box-shadow: 0 2px 10px rgba(212, 163, 89, 0.35);
+    }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand-sub { font-size: 11px; color: var(--gold); letter-spacing: 0.2px; }
+
+    .header-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill-stat {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      font-size: 12px; color: var(--text);
+    }
+    .pill-stat strong { color: var(--gold); }
+
+    .mode-switch {
+      display: flex; background: rgba(0,0,0,0.35); border-radius: 8px;
+      padding: 3px; border: 1px solid var(--border);
+    }
+    .mode-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 5px 10px; border-radius: 6px; cursor: pointer;
+      font-size: 12px; font-weight: 600; transition: all 0.2s;
+    }
+    .mode-btn.active { background: var(--gold); color: #0e1726; }
+    .mode-btn:hover:not(.active) { color: var(--text); }
+
+    .icon-btn {
+      border: 1px solid var(--border); background: rgba(255,255,255,0.07);
+      color: var(--text); padding: 6px 10px; border-radius: 8px;
+      cursor: pointer; font-size: 12px; font-weight: 600; transition: 0.2s;
+    }
+    .icon-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .icon-btn.active { background: rgba(20, 184, 166, 0.2); border-color: var(--teal); color: var(--teal); }
+
+    /* Viewport (3D VR + WebAR Camera Layer) */
+    #viewport-wrap {
+      position: relative; width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 40%, #1c2c45 0%, #0b1220 100%);
+    }
+    #ar-video {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; display: none; z-index: 1;
+    }
+    #ar-sim-backdrop {
+      position: absolute; inset: 0; display: none; z-index: 1;
+      background:
+        linear-gradient(180deg, rgba(14,23,38,0.25) 0%, rgba(14,23,38,0.55) 100%),
+        repeating-linear-gradient(0deg, rgba(20,184,166,0.08) 0 1px, transparent 1px 40px),
+        repeating-linear-gradient(90deg, rgba(20,184,166,0.08) 0 1px, transparent 1px 40px),
+        radial-gradient(circle at 50% 65%, #2b3544 0%, #131922 75%);
+    }
+    #three-canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; display: block;
+    }
+    #vr-divider {
+      position: absolute; top: 0; bottom: 0; left: 50%; width: 2px;
+      background: rgba(212, 163, 89, 0.7); z-index: 5; display: none;
+      box-shadow: 0 0 12px rgba(212,163,89,0.6);
+    }
+
+    /* AR HUD Reticle */
+    #ar-hud {
+      position: absolute; inset: 0; pointer-events: none; z-index: 6; display: none;
+    }
+    .ar-corner {
+      position: absolute; width: 34px; height: 34px; border: 3px solid var(--teal);
+    }
+    .ar-tl { top: 22px; left: 22px; border-right: none; border-bottom: none; }
+    .ar-tr { top: 22px; right: 22px; border-left: none; border-bottom: none; }
+    .ar-bl { bottom: 72px; left: 22px; border-right: none; border-top: none; }
+    .ar-br { bottom: 72px; right: 22px; border-left: none; border-top: none; }
+    .ar-banner {
+      position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+      background: rgba(14, 23, 38, 0.85); border: 1px solid var(--teal);
+      padding: 6px 14px; border-radius: 999px; font-size: 12px; color: var(--teal);
+      font-weight: 600; backdrop-filter: blur(6px); white-space: nowrap;
+    }
+
+    /* Floating Camera & Hotspot Bar */
+    .viewport-top-bar {
+      position: absolute; top: 12px; left: 12px; z-index: 10;
+      display: flex; gap: 6px; flex-wrap: wrap; max-width: calc(100% - 24px);
+    }
+    .cam-chip {
+      border: 1px solid var(--border); background: rgba(15, 23, 42, 0.82);
+      color: var(--text); padding: 6px 10px; border-radius: 8px;
+      font-size: 11.5px; font-weight: 600; cursor: pointer;
+      backdrop-filter: blur(6px); transition: 0.2s;
+    }
+    .cam-chip:hover, .cam-chip.active {
+      border-color: var(--gold); background: rgba(212, 163, 89, 0.22); color: #fff;
+    }
+
+    /* Floating Status HUD Bottom Left */
+    .viewport-bottom-bar {
+      position: absolute; bottom: 12px; left: 12px; right: 12px; z-index: 10;
+      display: flex; justify-content: space-between; align-items: flex-end; gap: 10px;
+      pointer-events: none;
+    }
+    .status-card {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.86); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 12px; backdrop-filter: blur(8px);
+      display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+    }
+    .metric { display: flex; flex-direction: column; }
+    .metric-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .metric-val { font-size: 13px; font-weight: 700; }
+    .ok { color: var(--emerald); }
+    .warn { color: var(--amber); }
+    .err { color: var(--rose); }
+
+    .hint-chip {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.84); border: 1px solid rgba(212,163,89,0.4);
+      padding: 7px 11px; border-radius: 8px; font-size: 11.5px; color: #e2e8f0;
+      max-width: 310px;
+    }
+
+    /* 3D Projected HTML Hotspots */
+    .hotspot-pin {
+      position: absolute; z-index: 9; transform: translate(-50%, -50%);
+      display: flex; align-items: center; gap: 5px;
+      background: rgba(14, 23, 38, 0.9); border: 1.5px solid var(--gold);
+      color: #fff; padding: 4px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.45);
+      transition: transform 0.15s, border-color 0.2s;
+      white-space: nowrap;
+    }
+    .hotspot-pin:hover { transform: translate(-50%, -50%) scale(1.07); }
+    .hotspot-pin.done { border-color: var(--emerald); }
+    .hotspot-pin.fault { border-color: var(--rose); animation: pulseFault 1.2s infinite; }
+    .hotspot-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--gold);
+    }
+    .hotspot-pin.done .hotspot-dot { background: var(--emerald); }
+    .hotspot-pin.fault .hotspot-dot { background: var(--rose); }
+    @keyframes pulseFault {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.65); }
+      50% { box-shadow: 0 0 0 10px rgba(239,68,68,0); }
+    }
+
+    /* Right Pedagogical Sidebar */
+    aside {
+      background: var(--bg-panel); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow: hidden; z-index: 20;
+    }
+    .progress-header {
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+      background: rgba(10, 17, 30, 0.7);
+    }
+    .prog-top { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 6px; }
+    .prog-bar { height: 7px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; }
+    .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), var(--teal)); transition: width 0.35s; }
+
+    .tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border); background: rgba(0,0,0,0.2);
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 10px 4px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+      border-bottom: 2px solid transparent; transition: 0.2s;
+    }
+    .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); background: rgba(212,163,89,0.08); }
+
+    .panel-body {
+      flex: 1; overflow-y: auto; padding: 14px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .panel-body::-webkit-scrollbar { width: 6px; }
+    .panel-body::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.3); border-radius: 6px; }
+
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px;
+    }
+    .card.highlight { border-color: rgba(212,163,89,0.55); background: rgba(212,163,89,0.07); }
+    .card.fault-card { border-color: rgba(239,68,68,0.6); background: rgba(239,68,68,0.09); }
+    .card-title {
+      font-size: 13px; font-weight: 700; color: var(--gold);
+      margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .tag {
+      font-size: 10px; padding: 2px 7px; border-radius: 99px;
+      background: rgba(255,255,255,0.1); color: #e2e8f0; font-weight: 600;
+    }
+    .tag.ok { background: rgba(34,197,94,0.18); color: #86efac; }
+    .tag.warn { background: rgba(245,158,11,0.2); color: #fde68a; }
+    .tag.err { background: rgba(239,68,68,0.2); color: #fca5a5; }
+
+    .desc { font-size: 12.3px; line-height: 1.5; color: #cbd5e1; margin-bottom: 8px; }
+    .control-group { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .control-label { font-size: 11.5px; font-weight: 600; color: #e2e8f0; }
+
+    select, input[type="text"], input[type="password"] {
+      width: 100%; padding: 7px 9px; border-radius: 7px;
+      border: 1px solid var(--border); background: #0d1626; color: var(--text);
+      font-size: 12.2px; outline: none;
+    }
+    select:focus, input:focus { border-color: var(--gold); }
+
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .btn {
+      flex: 1; min-width: 110px; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.08);
+      color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+      transition: 0.2s; text-align: center;
+    }
+    .btn:hover { border-color: var(--gold); background: rgba(212,163,89,0.18); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold), #b48335);
+      color: #0e1726; border-color: transparent;
+    }
+    .btn-primary:hover { filter: brightness(1.08); background: linear-gradient(135deg, var(--gold), #b48335); }
+    .btn-teal { background: rgba(20,184,166,0.2); border-color: var(--teal); color: #5eead4; }
+    .btn-danger { background: rgba(239,68,68,0.2); border-color: var(--rose); color: #fca5a5; }
+    .btn-sm { padding: 5px 8px; font-size: 11.5px; min-width: auto; }
+
+    .toggle-line {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 8px; border-radius: 7px; background: rgba(0,0,0,0.22);
+      font-size: 12px;
+    }
+    .feedback-box {
+      margin-top: 8px; padding: 8px 10px; border-radius: 7px;
+      font-size: 11.8px; line-height: 1.48;
+      background: rgba(15, 23, 42, 0.8); border-left: 3px solid var(--teal);
+    }
+    .feedback-box.bad { border-left-color: var(--rose); background: rgba(239,68,68,0.1); }
+    .feedback-box.good { border-left-color: var(--emerald); background: rgba(34,197,94,0.1); }
+
+    /* Local Wisdom Ornamental Strip */
+    .ukiran-strip {
+      height: 6px; width: 100%;
+      background: repeating-linear-gradient(
+        135deg,
+        var(--gold) 0px, var(--gold) 6px,
+        #7c2d12 6px, #7c2d12 12px,
+        #1e293b 12px, #1e293b 16px
+      );
+      opacity: 0.85;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(5, 10, 20, 0.82);
+      z-index: 60; display: flex; align-items: center; justify-content: center;
+      padding: 16px; backdrop-filter: blur(5px);
+    }
+    .modal-box {
+      max-width: 600px; width: 100%; background: #131f33;
+      border: 1.5px solid var(--gold); border-radius: 14px; overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .modal-body { padding: 20px; }
+    .modal-body h2 { font-size: 18px; color: var(--gold); margin-bottom: 8px; }
+    .modal-list { margin: 10px 0 14px 18px; font-size: 12.8px; line-height: 1.6; color: #cbd5e1; }
+    .step-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0 14px;
+    }
+    .step-pill {
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+      padding: 8px 10px; border-radius: 8px; font-size: 11.8px;
+    }
+    .step-pill strong { color: var(--gold); display: block; margin-bottom: 2px; }
+
+    /* Responsive Mobile */
+    @media (max-width: 920px) {
+      #app {
+        grid-template-rows: 54px 48vh 1fr;
+        grid-template-columns: 1fr;
+      }
+      aside { border-left: none; border-top: 2px solid var(--gold); }
+      .brand-sub { display: none; }
+      .hint-chip { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Onboarding Welcome Modal (15-20 Minute Guided Experience) -->
+  <div id="welcome-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="ukiran-strip"></div>
+      <div class="modal-body">
+        <h2>INSTALIS-XR: Laboratorium Virtual AR/VR & GenAI</h2>
+        <p class="desc">
+          Selamat datang pada media pembelajaran interaktif mata kuliah <strong>Praktek Instalasi Listrik 1</strong>.
+          Anda akan merancang, memasang, menguji, dan mendiagnosis sistem instalasi listrik 1 fasa pada
+          <strong>Rumah Tinggal Vernakular Berstruktur Kayu (Kearifan Lokal Minangkabau)</strong> sesuai standar
+          <strong>PUIL 2011/2020 (SNI 0225)</strong> dan K3 ketenagalistrikan.
+        </p>
+        <div class="step-grid">
+          <div class="step-pill"><strong>1. Eksplorasi 3D VR & WebAR (3 mnt)</strong>Amati tata ruang rumah kayu, ornamen ukiran <em>Pucuak Rabuang</em>, panel PHB, dan jalur beban.</div>
+          <div class="step-pill"><strong>2. 5 Titik Keputusan Teknis (9 mnt)</strong>Atur PHB (MCB/RCCB), jalur pipa konduit, sakelar & lampu, stop kontak bertanah, serta uji <em>megger</em>.</div>
+          <div class="step-pill"><strong>3. Tantangan Visual GenAI (5 mnt)</strong>Bangkitkan kasus gangguan otomatis pada ruang 3D dan selesaikan diagnosis <em>troubleshooting</em>.</div>
+          <div class="step-pill"><strong>4. Audit PUIL & Refleksi (2 mnt)</strong>Dapatkan laporan evaluasi otomatis berbasis PUIL & keselamatan struktur kayu (Total ~15–20 menit).</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="startExperience(true)">Mulai Simulasi dengan Audio Panduan</button>
+          <button class="btn" onclick="startExperience(false)">Mulai Tanpa Narasi Suara</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional Live Gemini API Modal -->
+  <div id="api-modal" class="modal-overlay" style="display:none;">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="ukiran-strip"></div>
+      <div class="modal-body">
+        <h2>Konfigurasi GenAI (Opsional)</h2>
+        <p class="desc">
+          Prototipe ini sudah dilengkapi <strong>Mesin GenAI Pedagogis Terintegrasi</strong> yang bekerja penuh tanpa kunci API.
+          Jika ingin mengaktifkan sintesis kasus & umpan balik langsung dari model Gemini, masukkan API Key di bawah (disimpan sementara di sesi browser saja):
+        </p>
+        <div class="control-group">
+          <label class="control-label">Gemini API Key (Opsional)</label>
+          <input type="password" id="gemini-key-input" placeholder="AIzaSy... (biarkan kosong untuk mode bawaan)" />
+        </div>
+        <div class="btn-row" style="margin-top:14px;">
+          <button class="btn btn-primary" onclick="saveApiKey()">Simpan Pengaturan</button>
+          <button class="btn" onclick="document.getElementById('api-modal').style.display='none'">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="app">
+    <!-- Top Header -->
+    <header>
+      <div class="brand">
+        <div class="brand-badge">XR</div>
+        <div>
+          <div class="brand-title">INSTALIS-XR • Praktek Instalasi Listrik 1</div>
+          <div class="brand-sub">Simulasi Instalasi & Keselamatan Rumah Tinggal Berbasis Kearifan Lokal (PUIL / K3)</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="pill-stat">Waktu: <strong id="timer-display">00:00</strong> <span style="color:var(--muted)">/ 15–20 mnt</span></div>
+        <div class="pill-stat">Skor PUIL: <strong id="score-display">0</strong>/100</div>
+
+        <div class="mode-switch" title="Pilih Mode Tampilan">
+          <button class="mode-btn active" id="btn-mode-vr" onclick="setViewMode('3D')">3D Interaktif</button>
+          <button class="mode-btn" id="btn-mode-stereo" onclick="setViewMode('VR')">VR Split</button>
+          <button class="mode-btn" id="btn-mode-ar" onclick="setViewMode('AR')">WebAR</button>
+        </div>
+
+        <button class="icon-btn active" id="btn-audio" onclick="toggleAudio()" title="Aktif/Nonaktifkan Audio">Audio: ON</button>
+        <button class="icon-btn" onclick="document.getElementById('api-modal').style.display='flex'" title="Pengaturan GenAI">GenAI API</button>
+      </div>
+    </header>
+
+    <!-- 3D VR & WebAR Interactive Viewport -->
+    <main id="viewport-wrap">
+      <video id="ar-video" autoplay playsinline muted></video>
+      <div id="ar-sim-backdrop"></div>
+      <canvas id="three-canvas"></canvas>
+      <div id="vr-divider"></div>
+
+      <!-- AR Overlay HUD -->
+      <div id="ar-hud">
+        <div class="ar-corner ar-tl"></div>
+        <div class="ar-corner ar-tr"></div>
+        <div class="ar-corner ar-bl"></div>
+        <div class="ar-corner ar-br"></div>
+        <div class="ar-banner" id="ar-status-text">MODE WebAR AKTIF — Arahkan ke bidang datar & seret untuk memutar model instalasi</div>
+      </div>
+
+      <!-- Camera Presets -->
+      <div class="viewport-top-bar">
+        <button class="cam-chip active" onclick="focusCamera('overview', this)">Ruang Utuh</button>
+        <button class="cam-chip" onclick="focusCamera('phb', this)">1. Panel PHB</button>
+        <button class="cam-chip" onclick="focusCamera('conduit', this)">2. Pipa Konduit</button>
+        <button class="cam-chip" onclick="focusCamera('switch', this)">3. Sakelar & Lampu</button>
+        <button class="cam-chip" onclick="focusCamera('outlet', this)">4. Stop Kontak</button>
+        <button class="cam-chip" onclick="focusCamera('tester', this)">5. Uji Megger</button>
+      </div>
+
+      <!-- Dynamic 3D Projected Hotspots -->
+      <div id="hotspots-layer"></div>
+
+      <!-- Bottom Telemetry HUD -->
+      <div class="viewport-bottom-bar">
+        <div class="status-card">
+          <div class="metric">
+            <span class="metric-lbl">Status Daya</span>
+            <span class="metric-val ok" id="hud-power">AKTIF 220V / 1 Fasa</span>
+          </div>
+          <div class="metric">
+            <span class="metric-lbl">Tahanan Isolasi</span>
+            <span class="metric-val warn" id="hud-megger">Belum Diuji</span>
+          </div>
+          <div class="metric">
+            <span class="metric-lbl">Proteksi Kayu & K3</span>
+            <span class="metric-val warn" id="hud-safety">Perlu Konfigurasi</span>
+          </div>
+          <div class="metric">
+            <span class="metric-lbl">Kearifan Lokal</span>
+            <span class="metric-val warn" id="hud-local">Menunggu Rute Pipa</span>
+          </div>
+        </div>
+        <div class="hint-chip" id="viewport-hint">
+          Seret layar untuk memutar ruang 3D, gulir untuk zoom, atau klik pin bernomor <strong>1–5</strong> pada objek instalasi.
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Pedagogical & GenAI Control Panel -->
+    <aside>
+      <div class="ukiran-strip"></div>
+      <div class="progress-header">
+        <div class="prog-top">
+          <span>Progres Kompetensi (5 Titik Interaksi)</span>
+          <strong id="prog-text" style="color:var(--gold)">0 / 5 Selesai</strong>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" id="prog-fill"></div></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-interaksi" onclick="switchTab('interaksi')">5 Interaksi</button>
+        <button class="tab-btn" id="tab-genai" onclick="switchTab('genai')">GenAI Kasus</button>
+        <button class="tab-btn" id="tab-lokal" onclick="switchTab('lokal')">Kearifan Lokal</button>
+        <button class="tab-btn" id="tab-audit" onclick="switchTab('audit')">Audit PUIL</button>
+      </div>
+
+      <!-- TAB 1: 5 TITIK INTERAKSI AKTIF -->
+      <div class="panel-body" id="pane-interaksi">
+        <!-- Point 1: PHB -->
+        <div class="card" id="card-1">
+          <div class="card-title">
+            <span>1. Panel Hubung Bagi (PHB) 1 Fasa</span>
+            <span class="tag warn" id="badge-1">Belum Sesuai</span>
+          </div>
+          <p class="desc">
+            Tentukan proteksi PHB untuk beban rumah tinggal 1.300–2.200 VA (Grup 1 Penerangan, Grup 2 Stop Kontak) serta perlindungan bahaya kebakaran pada dinding kayu.
+          </p>
+          <div class="control-group">
+            <label class="control-label">Rating MCB Grup 1 (Penerangan — Kabel NYA 1,5 mm²)</label>
+            <select id="sel-mcb-light" onchange="updateSystem('phb')">
+              <option value="25">25 A (Tidak sesuai KHA kabel 1,5 mm²)</option>
+              <option value="6">6 A (Sesuai PUIL untuk jalur penerangan 1,5 mm²)</option>
+              <option value="16">16 A (Terlalu besar untuk penerangan rumah sederhana)</option>
+            </select>
+
+            <label class="control-label">Rating MCB Grup 2 (Stop Kontak — Kabel NYM 2,5 mm²)</label>
+            <select id="sel-mcb-outlet" onchange="updateSystem('phb')">
+              <option value="32">32 A (Melebihi KHA kabel 2,5 mm²)</option>
+              <option value="10">10 A (Sesuai PUIL untuk grup stop kontak 2,5 mm²)</option>
+            </select>
+
+            <div class="toggle-line">
+              <span>Pasang RCCB / ELCB 30 mA (Proteksi Arus Bocor)</span>
+              <button class="btn btn-sm" id="btn-rccb" onclick="toggleBool('rccbInstalled')">NONAKTIF</button>
+            </div>
+            <div class="toggle-line">
+              <span>Pisahkan Busbar Netral (Biru) & PE (Kuning-Hijau)</span>
+              <button class="btn btn-sm" id="btn-busbar" onclick="toggleBool('busbarSeparated')">TERGABUNG</button>
+            </div>
+          </div>
+          <div class="feedback-box" id="fb-1">Konfigurasi PHB belum memenuhi syarat proteksi PUIL. Klik objek 1 di ruang 3D untuk memperbesar panel.</div>
+        </div>
+
+        <!-- Point 2: Jalur Pipa Konduit & Kearifan Lokal -->
+        <div class="card" id="card-2">
+          <div class="card-title">
+            <span>2. Jalur Pipa Konduit & Struktur Kayu</span>
+            <span class="tag warn" id="badge-2">Belum Sesuai</span>
+          </div>
+          <p class="desc">
+            Dinding ruang tengah menggunakan kayu surian dengan lis ukiran tradisional <em>Pucuak Rabuang</em>. Putuskan sistem pelindung dan jalur pemasangan pipa.
+          </p>
+          <div class="control-group">
+            <label class="control-label">Sistem Pelindung Penghantar pada Dinding Kayu</label>
+            <select id="sel-conduit-type" onchange="updateSystem('conduit')">
+              <option value="open">Kabel NYA Terbuka Tanpa Pipa (Klem langsung ke kayu)</option>
+              <option value="pvc_hi">Pipa Konduit PVC High-Impact Flame-Retardant 20 mm + T-Dus Tertutup</option>
+            </select>
+
+            <label class="control-label">Rute Jalur Instalasi terhadap Ornamen Lokal</label>
+            <select id="sel-conduit-route" onchange="updateSystem('conduit')">
+              <option value="diagonal">Jalur Diagonal Memotong Panel Ukiran Dinding</option>
+              <option value="aligned">Jalur Horizontal-Vertikal Mengikuti Balok Struktur di Atas Lis Ukiran</option>
+            </select>
+          </div>
+          <div class="feedback-box" id="fb-2">Kabel terbuka pada dinding kayu melanggar PUIL dan berisiko kebakaran saat terjadi busur listrik.</div>
+        </div>
+
+        <!-- Point 3: Sakelar & Lampu -->
+        <div class="card" id="card-3">
+          <div class="card-title">
+            <span>3. Pemasangan Sakelar & Titik Lampu</span>
+            <span class="tag warn" id="badge-3">Belum Sesuai</span>
+          </div>
+          <p class="desc">
+            Tentukan penghantar yang diputus oleh sakelar tunggal (ruang tengah) dan sakelar tukar (koridor–kamar), lalu uji langsung penyalaan lampu 3D.
+          </p>
+          <div class="control-group">
+            <label class="control-label">Penghantar yang Diputus oleh Sakelar (Polaritas PUIL)</label>
+            <select id="sel-switch-wire" onchange="updateSystem('switch')">
+              <option value="neutral">Memutus Kabel Netral / N (Biru) — Fasa tetap di fiting</option>
+              <option value="phase">Memutus Kabel Fasa / L (Cokelat/Hitam) — Fiting aman saat OFF</option>
+            </select>
+            <div class="btn-row">
+              <button class="btn btn-teal" id="btn-sw-main" onclick="toggleLamp('main')">Sakelar Utama: OFF</button>
+              <button class="btn btn-teal" id="btn-sw-tukar" onclick="toggleLamp('tukar')">Sakelar Tukar: OFF</button>
+            </div>
+          </div>
+          <div class="feedback-box" id="fb-3">Pilih pemutusan kabel Fasa (L) dan uji coba klik kedua sakelar untuk memverifikasi fungsi penerangan 3D.</div>
+        </div>
+
+        <!-- Point 4: Stop Kontak & Pembumian -->
+        <div class="card" id="card-4">
+          <div class="card-title">
+            <span>4. Stop Kontak & Pembumian (PE)</span>
+            <span class="tag warn" id="badge-4">Belum Sesuai</span>
+          </div>
+          <p class="desc">
+            Tentukan jenis stop kontak dekat area dapur/lembap, ketinggian pemasangan, serta sambungan kabel pembumian (PE Kuning-Hijau).
+          </p>
+          <div class="control-group">
+            <label class="control-label">Spesifikasi Stop Kontak Area Dapur / Lembap</label>
+            <select id="sel-outlet-type" onchange="updateSystem('outlet')">
+              <option value="basic">Stop Kontak 2 Lubang Tanpa Arde (PE Tidak Terhubung)</option>
+              <option value="grounded">Stop Kontak Bertanah (PE Kuning-Hijau) + Penutup Pengaman (IP44)</option>
+            </select>
+
+            <label class="control-label">Ketinggian Pemasangan dari Lantai (PUIL / K3 Anak)</label>
+            <select id="sel-outlet-height" onchange="updateSystem('outlet')">
+              <option value="low">20 cm dari lantai (Rawan percikan air/jangkauan anak)</option>
+              <option value="safe">125–150 cm (atau ≥ 30 cm dilengkapi shutter pengaman & arde)</option>
+            </select>
+          </div>
+          <div class="feedback-box" id="fb-4">Stop kontak tanpa pembumian (PE) meningkatkan risiko sengatan listrik tak langsung pada peralatan rumah tangga.</div>
+        </div>
+
+        <!-- Point 5: Testing & Commissioning -->
+        <div class="card" id="card-5">
+          <div class="card-title">
+            <span>5. Testing & Commissioning (Megger & RCCB)</span>
+            <span class="tag warn" id="badge-5">Belum Diuji</span>
+          </div>
+          <p class="desc">
+            Sebelum energisasi penuh, lakukan uji tanpa tegangan menggunakan <em>insulation tester (megger)</em> (syarat PUIL ≥ 0,5 MΩ) lalu uji tombol <strong>TEST</strong> RCCB.
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="runMeggerTest()">Jalankan Uji Megger (500V DC)</button>
+            <button class="btn btn-teal" onclick="runRccbTripTest()">Uji Trip RCCB 30 mA</button>
+          </div>
+          <div class="feedback-box" id="fb-5">Klik tombol pengujian untuk mencatat nilai tahanan isolasi (MΩ) dan respon proteksi arus sisa pada sistem 3D.</div>
+        </div>
+      </div>
+
+      <!-- TAB 2: GENAI GENERATOR KASUS VISUAL & TROUBLESHOOTING -->
+      <div class="panel-body" id="pane-genai" style="display:none;">
+        <div class="card highlight">
+          <div class="card-title">
+            <span>Mesin GenAI: Generator Latihan Visual Otomatis</span>
+            <span class="tag ok" id="genai-mode-badge">Aktif (Terintegrasi)</span>
+          </div>
+          <p class="desc">
+            Bukan sekadar chatbot: GenAI membangkitkan <strong>variasi kasus gangguan instalasi secara dinamis langsung ke ruang 3D</strong> (lampu berkedip, MCB turun, titik panas/gangguan menyala) lalu mengevaluasi keputusan teknis Anda.
+          </p>
+          <div class="control-group">
+            <label class="control-label">Fokus Variasi Latihan GenAI</label>
+            <select id="sel-genai-topic">
+              <option value="random">Acak (Kombinasi PHB, Konduit Kayu, Sakelar, Stop Kontak)</option>
+              <option value="insulation">Kebocoran Isolasi & Bahaya Kebakaran Dinding Kayu</option>
+              <option value="overload">Ketidakcocokan KHA Kabel & Rating MCB</option>
+              <option value="polarity">Kesalahan Polaritas Sakelar & Bahaya Sengatan Fiting</option>
+              <option value="grounding">Gangguan Pembumian (PE) & Kegagalan Trip RCCB</option>
+            </select>
+            <button class="btn btn-primary" onclick="generateAICase()">Bangkitkan Skenario Visual GenAI Baru</button>
+          </div>
+        </div>
+
+        <div class="card" id="genai-case-box">
+          <div class="card-title">
+            <span id="case-title">Belum Ada Kasus Aktif</span>
+            <span class="tag" id="case-diff">Siap</span>
+          </div>
+          <p class="desc" id="case-narrative">
+            Tekan tombol <strong>"Bangkitkan Skenario Visual GenAI Baru"</strong> di atas. Sistem akan memodifikasi kondisi 3D ruangan secara nyata (menampilkan indikator gangguan berwarna merah pada objek terkait) dan meminta analisis perbaikan Anda.
+          </p>
+          <div id="case-options" class="control-group"></div>
+          <div class="feedback-box" id="case-feedback" style="display:none;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Ringkasan Skor Latihan GenAI</span></div>
+          <p class="desc" id="genai-stats">Kasus diselesaikan: <strong>0</strong> | Diagnosis tepat: <strong>0</strong></p>
+        </div>
+      </div>
+
+      <!-- TAB 3: KEARIFAN LOKAL TERINTEGRASI -->
+      <div class="panel-body" id="pane-lokal" style="display:none;">
+        <div class="card highlight">
+          <div class="card-title">
+            <span>Filosofi Lokal dalam Desain & Interaksi</span>
+            <span class="tag ok">Terintegrasi 3D</span>
+          </div>
+          <p class="desc">
+            Kearifan lokal arsitektur rumah tinggal vernakular Minangkabau (struktur kayu surian & ornamen <em>Pucuak Rabuang</em>) tidak ditampilkan sebagai hiasan pasif, melainkan <strong>menentukan langsung keputusan rekayasa instalasi listrik</strong> pada simulasi ini:
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>1. Alam Takambang Jadi Guru (Adaptasi Material Kayu)</span></div>
+          <p class="desc">
+            Dinding papan kayu pada rumah tinggal tradisional memiliki titik nyala rendah terhadap percikan busur listrik (<em>arc fault</em>). Oleh sebab itu, simulasi mewajibkan <strong>pipa konduit PVC tahan api (<em>flame-retardant</em>)</strong>, kotak sambung tertutup (T-Dus), serta <strong>RCCB 30 mA</strong> agar gangguan isolasi tidak memicu kebakaran rumah.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>2. Pelestarian Estetika Ukiran Pucuak Rabuang</span></div>
+          <p class="desc">
+            Pada ruang 3D, perhatikan friz ukiran emas di bagian atas dinding. Mahasiswa harus memilih <strong>jalur pipa konduit horizontal-vertikal sejajar balok struktural</strong> di atas/tepi ukiran—bukan memotong diagonal bidang ukir—sehingga kerapian standar PUIL berpadu harmonis dengan pelestarian warisan arsitektur lokal.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>3. Barek Samo Dipikua (Keselamatan Kolektif Penghuni)</span></div>
+          <p class="desc">
+            Rumah tinggal ditempati bersama lintas generasi (anak-anak hingga lansia). Prinsip tanggung jawab kolektif menuntut pemasangan <strong>stop kontak bertanah (PE) berpenutup pengaman</strong> dan <strong>sakelar pemutus fasa (L)</strong> agar penggantian lampu atau pemakaian alat dapur tetap aman bagi seluruh penghuni.
+          </p>
+        </div>
+      </div>
+
+      <!-- TAB 4: AUDIT PUIL & LAPORAN KELAYAKAN -->
+      <div class="panel-body" id="pane-audit" style="display:none;">
+        <div class="card highlight">
+          <div class="card-title">
+            <span>Audit Otomatis Kelayakan PUIL & K3</span>
+            <span class="tag" id="audit-grade">Menunggu</span>
+          </div>
+          <p class="desc">
+            Klik tombol di bawah untuk menjalankan audit menyeluruh oleh Mesin GenAI terhadap 5 titik keputusan teknis Anda di ruang 3D.
+          </p>
+          <button class="btn btn-primary" onclick="runFullAudit()">Jalankan Audit PUIL & Keselamatan Lengkap</button>
+        </div>
+
+        <div class="card" id="audit-report-card">
+          <div class="card-title"><span>Hasil Analisis Diagnostik</span></div>
+          <div id="audit-output" class="desc">
+            Selesaikan konfigurasi pada tab <strong>5 Interaksi</strong> dan minimal 1 skenario di tab <strong>GenAI Kasus</strong>, lalu jalankan audit untuk memperoleh umpan balik personal berbasis PUIL 2011/2020.
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Three.js CDN -->
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    // =========================================================================
+    // 1. APPLICATION STATE (SINGLE SOURCE OF TRUTH)
+    // =========================================================================
+    const state = {
+      viewMode: '3D', // '3D' | 'VR' | 'AR'
+      audioEnabled: true,
+      geminiApiKey: '',
+      startTime: Date.now(),
+      // Engineering decisions across 5 active points
+      mcbLight: 25,
+      mcbOutlet: 32,
+      rccbInstalled: false,
+      busbarSeparated: false,
+      conduitType: 'open',      // 'open' | 'pvc_hi'
+      conduitRoute: 'diagonal', // 'diagonal' | 'aligned'
+      switchWire: 'neutral',    // 'neutral' | 'phase'
+      lampMainOn: false,
+      lampTukarOn: false,
+      lampTested: false,
+      outletType: 'basic',      // 'basic' | 'grounded'
+      outletHeight: 'low',      // 'low' | 'safe'
+      meggerTested: false,
+      meggerValue: 0.14,
+      rccbTested: false,
+      rccbTripped: false,
+      // GenAI Troubleshooting Case
+      activeFault: null,        // { id, targetPoint, title, narrative, options, correctIdx, explanation }
+      casesCompleted: 0,
+      casesCorrect: 0
+    };
+
+    // =========================================================================
+    // 2. WEB AUDIO SYNTHESIZER + SPEECH GUIDE (JERNIH & ZERO EXTERNAL FILES)
+    // =========================================================================
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playSFX(type) {
+      if (!state.audioEnabled) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+
+      if (type === 'click') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(680, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.05);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.start(now); osc.stop(now + 0.06);
+      } else if (type === 'success') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.09);
+        osc.frequency.setValueAtTime(783.99, now + 0.18);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+        osc.start(now); osc.stop(now + 0.38);
+      } else if (type === 'warn') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(210, now);
+        osc.frequency.setValueAtTime(175, now + 0.12);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.start(now); osc.stop(now + 0.28);
+      } else if (type === 'beep') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1180, now);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.start(now); osc.stop(now + 0.18);
+      }
+    }
+
+    function speakGuide(text) {
+      if (!state.audioEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = 'id-ID';
+        utt.rate = 1.02;
+        utt.volume = 0.85;
+        window.speechSynthesis.speak(utt);
+      } catch (e) {}
+    }
+
+    function toggleAudio() {
+      state.audioEnabled = !state.audioEnabled;
+      const btn = document.getElementById('btn-audio');
+      btn.textContent = state.audioEnabled ? 'Audio: ON' : 'Audio: OFF';
+      btn.classList.toggle('active', state.audioEnabled);
+      if (!state.audioEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      else playSFX('click');
+    }
+
+    function startExperience(withAudio) {
+      state.audioEnabled = withAudio;
+      const btn = document.getElementById('btn-audio');
+      btn.textContent = withAudio ? 'Audio: ON' : 'Audio: OFF';
+      btn.classList.toggle('active', withAudio);
+      document.getElementById('welcome-modal').style.display = 'none';
+      state.startTime = Date.now();
+      playSFX('success');
+      if (withAudio) {
+        speakGuide('Selamat datang di Instalis XR. Silakan eksplorasi ruang tiga dimensi rumah tinggal kayu vernakular dan selesaikan lima titik keputusan instalasi listrik sesuai standar PUIL.');
+      }
+    }
+
+    // Timer (15-20 minute learning target)
+    setInterval(() => {
+      const sec = Math.floor((Date.now() - state.startTime) / 1000);
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      const el = document.getElementById('timer-display');
+      if (el) el.textContent = `${m}:${s}`;
+    }, 1000);
+
+    // =========================================================================
+    // 3. PROCEDURAL HIGH-RES TEXTURES (WOOD GRAIN & MINANGKABAU UKIRAN)
+    // =========================================================================
+    function createWoodTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#5c3c24';
+      ctx.fillRect(0, 0, 512, 512);
+      // Plank seams and warm surian wood grain
+      for (let i = 0; i < 8; i++) {
+        const y = i * 64;
+        ctx.fillStyle = i % 2 === 0 ? '#654228' : '#573822';
+        ctx.fillRect(0, y, 512, 62);
+        ctx.fillStyle = '#3b2414';
+        ctx.fillRect(0, y + 62, 512, 2);
+        for (let g = 0; g < 18; g++) {
+          ctx.strokeStyle = `rgba(40,22,10,${0.08 + Math.random() * 0.1})`;
+          ctx.beginPath();
+          ctx.moveTo(0, y + g * 3.4);
+          ctx.bezierCurveTo(170, y + g * 3.4 + (Math.random() - 0.5) * 6, 340, y + g * 3.4 + (Math.random() - 0.5) * 6, 512, y + g * 3.4);
+          ctx.stroke();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 1.4);
+      return tex;
+    }
+
+    function createUkiranTexture() {
+      // Stylized Minangkabau Pucuak Rabuang (bamboo shoot geometric triangle motif)
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#3b1510';
+      ctx.fillRect(0, 0, 512, 128);
+      ctx.strokeStyle = '#d4a359';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(0, 6, 512, 116);
+      for (let x = 0; x < 512; x += 64) {
+        // Outer gold triangle (Pucuak Rabuang)
+        ctx.fillStyle = '#d4a359';
+        ctx.beginPath();
+        ctx.moveTo(x + 4, 114);
+        ctx.lineTo(x + 32, 18);
+        ctx.lineTo(x + 60, 114);
+        ctx.closePath();
+        ctx.fill();
+        // Inner dark maroon motif
+        ctx.fillStyle = '#5c1d13';
+        ctx.beginPath();
+        ctx.moveTo(x + 15, 106);
+        ctx.lineTo(x + 32, 42);
+        ctx.lineTo(x + 49, 106);
+        ctx.closePath();
+        ctx.fill();
+        // Center gold diamond
+        ctx.fillStyle = '#f3d08b';
+        ctx.beginPath();
+        ctx.moveTo(x + 32, 64);
+        ctx.lineTo(x + 39, 82);
+        ctx.lineTo(x + 32, 98);
+        ctx.lineTo(x + 25, 82);
+        ctx.closePath();
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.repeat.set(3, 1);
+      return tex;
+    }
+
+    function createFloorTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#332922';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let x = 0; x < 512; x += 64) {
+        ctx.fillStyle = (x / 64) % 2 === 0 ? '#3e3128' : '#362a22';
+        ctx.fillRect(x, 0, 62, 512);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      return tex;
+    }
+
+    // =========================================================================
+    // 4. THREE.JS 3D SCENE (VERNACULAR RESIDENCE + ELECTRICAL SYSTEM)
+    // =========================================================================
+    let scene, camera, renderer, rootGroup;
+    let ambientLight, lampMainLight, lampTukarLight, lampMainBulb, lampTukarBulb;
+    let conduitAlignedGroup, conduitDiagonalGroup, rccbMesh, mcbLightLever, mcbOutletLever, busbarBadgeMesh;
+    let outletGroundPin, outletCoverMesh, faultBeacon, meggerScreenMesh;
+
+    const hotspots = [
+      { id: 1, key: 'phb',     label: '1. Panel PHB',      pos: new THREE.Vector3(-2.3, 1.55, -2.35) },
+      { id: 2, key: 'conduit', label: '2. Pipa Konduit',   pos: new THREE.Vector3(-0.1, 2.22, -2.35) },
+      { id: 3, key: 'switch',  label: '3. Sakelar & Lampu',pos: new THREE.Vector3(1.55, 1.35, -2.35) },
+      { id: 4, key: 'outlet',  label: '4. Stop Kontak PE', pos: new THREE.Vector3(2.45, 0.95, -0.5) },
+      { id: 5, key: 'tester',  label: '5. Uji Megger',     pos: new THREE.Vector3(-0.3, 0.92, 0.65) }
+    ];
+
+    // Spherical smooth camera controller
+    const camState = {
+      theta: 0.42, phi: 1.22, radius: 7.4,
+      target: new THREE.Vector3(0, 1.35, -0.6),
+      goalTheta: 0.42, goalPhi: 1.22, goalRadius: 7.4,
+      goalTarget: new THREE.Vector3(0, 1.35, -0.6),
+      dragging: false, lastX: 0, lastY: 0
+    };
+
+    function init3D() {
+      const wrap = document.getElementById('viewport-wrap');
+      const canvas = document.getElementById('three-canvas');
+
+      if (typeof THREE === 'undefined') {
+        document.getElementById('viewport-hint').textContent = 'Mode offline tanpa CDN Three.js: Gunakan seluruh panel 5 Interaksi, GenAI Kasus, dan Audit PUIL di sisi kanan.';
+        return;
+      }
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(48, wrap.clientWidth / wrap.clientHeight, 0.1, 60);
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+      renderer.shadowMap.enabled = true;
+
+      // Lighting
+      ambientLight = new THREE.AmbientLight(0xdbeafe, 0.58);
+      scene.add(ambientLight);
+      const dirLight = new THREE.DirectionalLight(0xfff7ed, 0.78);
+      dirLight.position.set(4, 7, 5);
+      scene.add(dirLight);
+
+      rootGroup = new THREE.Group();
+      scene.add(rootGroup);
+
+      const woodTex = createWoodTexture();
+      const ukiranTex = createUkiranTexture();
+      const floorTex = createFloorTexture();
+
+      // --- ROOM ARCHITECTURE (Vernacular Minangkabau Hybrid Timber Residence) ---
+      const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.8 });
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.14, 5.4), floorMat);
+      floor.position.set(0, -0.07, 0);
+      rootGroup.add(floor);
+
+      const wallMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.72 });
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(6.4, 3.0, 0.16), wallMat);
+      backWall.position.set(0, 1.5, -2.62);
+      rootGroup.add(backWall);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.0, 5.4), wallMat);
+      rightWall.position.set(3.12, 1.5, 0);
+      rootGroup.add(rightWall);
+
+      // Decorative Local Wisdom Carved Frieze (Ukiran Pucuak Rabuang)
+      const ukiranMat = new THREE.MeshStandardMaterial({ map: ukiranTex, roughness: 0.55 });
+      const friezeBack = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.36, 0.04), ukiranMat);
+      friezeBack.position.set(0, 1.98, -2.52);
+      rootGroup.add(friezeBack);
+
+      const friezeRight = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.36, 5.1), ukiranMat);
+      friezeRight.position.set(3.02, 1.98, 0);
+      rootGroup.add(friezeRight);
+
+      // Traditional Roof Beam & Subtle Gonjong Silhouette Crest
+      const beamMat = new THREE.MeshStandardMaterial({ color: 0x2f1b0e, roughness: 0.7 });
+      const topBeam = new THREE.Mesh(new THREE.BoxGeometry(6.45, 0.16, 0.24), beamMat);
+      topBeam.position.set(0, 2.95, -2.55);
+      rootGroup.add(topBeam);
+
+      // Ceiling support beams for lamps
+      const ceilingBeam = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.12, 0.18), beamMat);
+      ceilingBeam.position.set(0, 2.92, -0.2);
+      rootGroup.add(ceilingBeam);
+
+      // --- 1. PANEL HUBUNG BAGI (PHB) 1 FASA ---
+      const phbGroup = new THREE.Group();
+      phbGroup.position.set(-2.3, 1.5, -2.47);
+      rootGroup.add(phbGroup);
+
+      const phbBox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.76, 0.86, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0xdbe2ea, roughness: 0.35, metalness: 0.25 })
+      );
+      phbGroup.add(phbBox);
+
+      const phbInner = new THREE.Mesh(
+        new THREE.BoxGeometry(0.66, 0.74, 0.02),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
+      );
+      phbInner.position.z = 0.07;
+      phbGroup.add(phbInner);
+
+      // DIN rail & MCBs
+      const mcbMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+      const mcbMain = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.24, 0.08), mcbMat);
+      mcbMain.position.set(-0.22, 0.08, 0.1);
+      phbGroup.add(mcbMain);
+
+      const mcb1 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.24, 0.08), mcbMat);
+      mcb1.position.set(-0.08, 0.08, 0.1);
+      phbGroup.add(mcb1);
+
+      const mcb2 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.24, 0.08), mcbMat);
+      mcb2.position.set(0.06, 0.08, 0.1);
+      phbGroup.add(mcb2);
+
+      // MCB Levers (color changes based on compliance)
+      mcbLightLever = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.05), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+      mcbLightLever.position.set(-0.08, 0.10, 0.15);
+      phbGroup.add(mcbLightLever);
+
+      mcbOutletLever = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.05), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+      mcbOutletLever.position.set(0.06, 0.10, 0.15);
+      phbGroup.add(mcbOutletLever);
+
+      // RCCB 30mA module (visible when installed)
+      rccbMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.15, 0.25, 0.09),
+        new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.3 })
+      );
+      rccbMesh.position.set(0.22, 0.08, 0.1);
+      rccbMesh.visible = false;
+      phbGroup.add(rccbMesh);
+
+      // Busbar Neutral (Blue) & PE (Yellow-Green)
+      const neutralBar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 0.04), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+      neutralBar.position.set(-0.14, -0.22, 0.09);
+      phbGroup.add(neutralBar);
+
+      busbarBadgeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 0.04), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+      busbarBadgeMesh.position.set(0.15, -0.22, 0.09);
+      phbGroup.add(busbarBadgeMesh);
+
+      // --- 2. JALUR PIPA KONDUIT (2 VISUAL STATES: DIAGONAL OPEN VS ALIGNED PVC) ---
+      conduitAlignedGroup = new THREE.Group();
+      const pvcMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 });
+      const tdusMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45 });
+
+      // Vertical from PHB up above Ukiran frieze (y = 2.34)
+      const pipeUp = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.56, 12), pvcMat);
+      pipeUp.position.set(-2.3, 2.08, -2.50);
+      conduitAlignedGroup.add(pipeUp);
+
+      // Horizontal trunk neatly above Ukiran frieze
+      const pipeHoriz = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 5.28, 12), pvcMat);
+      pipeHoriz.rotation.z = Math.PI / 2;
+      pipeHoriz.position.set(0.32, 2.36, -2.50);
+      conduitAlignedGroup.add(pipeHoriz);
+
+      // T-Dus Junction Boxes
+      [-2.3, 0.0, 1.55, 2.95].forEach(x => {
+        const tdus = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.07), tdusMat);
+        tdus.position.set(x, 2.36, -2.49);
+        conduitAlignedGroup.add(tdus);
+      });
+
+      // Drop to Switches (neat vertical)
+      const pipeSwDrop = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.02, 12), pvcMat);
+      pipeSwDrop.position.set(1.55, 1.85, -2.50);
+      conduitAlignedGroup.add(pipeSwDrop);
+
+      // Right wall branch to Stop Kontak
+      const pipeRight = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 2.05, 12), pvcMat);
+      pipeRight.rotation.x = Math.PI / 2;
+      pipeRight.position.set(3.01, 2.36, -1.5);
+      conduitAlignedGroup.add(pipeRight);
+
+      const pipeOutDrop = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.38, 12), pvcMat);
+      pipeOutDrop.position.set(3.01, 1.67, -0.5);
+      conduitAlignedGroup.add(pipeOutDrop);
+
+      conduitAlignedGroup.visible = false;
+      rootGroup.add(conduitAlignedGroup);
+
+      // Bad / Open Diagonal Cable (Initial non-compliant visual)
+      conduitDiagonalGroup = new THREE.Group();
+      const badWireMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.6 });
+      const diag1 = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 3.9, 10), badWireMat);
+      diag1.position.set(-0.38, 1.58, -2.49);
+      diag1.rotation.z = Math.PI / 2 + 0.08;
+      conduitDiagonalGroup.add(diag1);
+      rootGroup.add(conduitDiagonalGroup);
+
+      // --- 3. SAKELAR & LAMPU 3D DINAMIS ---
+      const swPlate = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.18, 0.04),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+      );
+      swPlate.position.set(1.55, 1.32, -2.50);
+      rootGroup.add(swPlate);
+
+      const swBtn1 = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 0.04), new THREE.MeshStandardMaterial({ color: 0xd4a359 }));
+      swBtn1.position.set(1.48, 1.32, -2.47);
+      rootGroup.add(swBtn1);
+
+      const swBtn2 = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 0.04), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+      swBtn2.position.set(1.62, 1.32, -2.47);
+      rootGroup.add(swBtn2);
+
+      // Lamp 1 (Main Living Room)
+      const lampHolder1 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+      lampHolder1.position.set(-0.7, 2.84, -0.2);
+      rootGroup.add(lampHolder1);
+      lampMainBulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.14, 18, 18),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x000000, emissiveIntensity: 0 })
+      );
+      lampMainBulb.position.set(-0.7, 2.70, -0.2);
+      rootGroup.add(lampMainBulb);
+      lampMainLight = new THREE.PointLight(0xffdf9e, 0, 9);
+      lampMainLight.position.set(-0.7, 2.55, -0.2);
+      rootGroup.add(lampMainLight);
+
+      // Lamp 2 (Corridor / Tukar)
+      const lampHolder2 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+      lampHolder2.position.set(1.5, 2.84, -0.2);
+      rootGroup.add(lampHolder2);
+      lampTukarBulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.14, 18, 18),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x000000, emissiveIntensity: 0 })
+      );
+      lampTukarBulb.position.set(1.5, 2.70, -0.2);
+      rootGroup.add(lampTukarBulb);
+      lampTukarLight = new THREE.PointLight(0xbae6fd, 0, 9);
+      lampTukarLight.position.set(1.5, 2.55, -0.2);
+      rootGroup.add(lampTukarLight);
+
+      // --- 4. STOP KONTAK BERTANAH (PE) PADA DINDING KANAN ---
+      const outletGroup = new THREE.Group();
+      outletGroup.position.set(3.01, 0.95, -0.5);
+      rootGroup.add(outletGroup);
+
+      const outletBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 0.22, 0.22),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
+      );
+      outletGroup.add(outletBody);
+
+      outletGroundPin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.04, 0.06, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0x22c55e })
+      );
+      outletGroundPin.position.set(-0.03, 0, 0);
+      outletGroundPin.visible = false;
+      outletGroup.add(outletGroundPin);
+
+      outletCoverMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.02, 0.22, 0.22),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })
+      );
+      outletCoverMesh.position.set(-0.045, 0, 0);
+      outletCoverMesh.visible = false;
+      outletGroup.add(outletCoverMesh);
+
+      // --- 5. MEJA KERJA & ALAT UJI MEGGER (INSULATION TESTER) ---
+      const tableTop = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.08, 0.9),
+        new THREE.MeshStandardMaterial({ color: 0x78553a, roughness: 0.7 })
+      );
+      tableTop.position.set(-0.3, 0.76, 0.65);
+      rootGroup.add(tableTop);
+
+      [[-0.95, 0.28], [0.35, 0.28], [-0.95, 1.02], [0.35, 1.02]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.76, 0.08), beamMat);
+        leg.position.set(lx, 0.38, lz);
+        rootGroup.add(leg);
+      });
+
+      const meggerBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.34, 0.08, 0.24),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 })
+      );
+      meggerBody.position.set(-0.3, 0.84, 0.65);
+      rootGroup.add(meggerBody);
+
+      meggerScreenMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.02, 0.11),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x1e293b, emissiveIntensity: 0.5 })
+      );
+      meggerScreenMesh.position.set(-0.3, 0.885, 0.62);
+      rootGroup.add(meggerScreenMesh);
+
+      // --- FAULT BEACON (ACTIVATED BY GENAI SCENARIO) ---
+      faultBeacon = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 16, 16),
+        new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.9, transparent: true, opacity: 0.75 })
+      );
+      faultBeacon.visible = false;
+      rootGroup.add(faultBeacon);
+
+      // Build HTML hotspot pins
+      buildHotspots();
+
+      // Pointer drag & zoom
+      canvas.addEventListener('pointerdown', e => {
+        camState.dragging = true;
+        camState.lastX = e.clientX;
+        camState.lastY = e.clientY;
+      });
+      window.addEventListener('pointermove', e => {
+        if (!camState.dragging) return;
+        const dx = e.clientX - camState.lastX;
+        const dy = e.clientY - camState.lastY;
+        camState.lastX = e.clientX;
+        camState.lastY = e.clientY;
+        camState.goalTheta -= dx * 0.007;
+        camState.goalPhi = Math.max(0.45, Math.min(1.5, camState.goalPhi - dy * 0.006));
+      });
+      window.addEventListener('pointerup', () => camState.dragging = false);
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        camState.goalRadius = Math.max(2.6, Math.min(11, camState.goalRadius + e.deltaY * 0.004));
+      }, { passive: false });
+
+      window.addEventListener('resize', onResize);
+      animate();
+    }
+
+    function buildHotspots() {
+      const layer = document.getElementById('hotspots-layer');
+      layer.innerHTML = '';
+      hotspots.forEach(h => {
+        const el = document.createElement('button');
+        el.className = 'hotspot-pin';
+        el.id = `pin-${h.id}`;
+        el.innerHTML = `<span class="hotspot-dot"></span><span>${h.label}</span>`;
+        el.onclick = () => {
+          playSFX('click');
+          focusCamera(h.key);
+          switchTab('interaksi');
+          const card = document.getElementById(`card-${h.id}`);
+          if (card) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.style.borderColor = '#d4a359';
+            setTimeout(() => card.style.borderColor = '', 1200);
+          }
+        };
+        layer.appendChild(el);
+      });
+    }
+
+    function focusCamera(preset, btnEl) {
+      if (btnEl) {
+        document.querySelectorAll('.cam-chip').forEach(b => b.classList.remove('active'));
+        btnEl.classList.add('active');
+      }
+      const map = {
+        overview: { theta: 0.42, phi: 1.22, radius: 7.4,  t: [0, 1.35, -0.6] },
+        phb:      { theta: 0.12, phi: 1.42, radius: 2.8,  t: [-2.3, 1.5, -2.35] },
+        conduit:  { theta: 0.05, phi: 1.32, radius: 4.1,  t: [0.0, 2.05, -2.45] },
+        switch:   { theta: 0.15, phi: 1.35, radius: 3.1,  t: [1.55, 1.45, -2.3] },
+        outlet:   { theta: -1.1, phi: 1.38, radius: 3.0,  t: [2.85, 0.95, -0.5] },
+        tester:   { theta: 0.55, phi: 1.05, radius: 2.9,  t: [-0.3, 0.88, 0.65] }
+      };
+      const p = map[preset] || map.overview;
+      camState.goalTheta = p.theta;
+      camState.goalPhi = p.phi;
+      camState.goalRadius = p.radius;
+      camState.goalTarget.set(p.t[0], p.t[1], p.t[2]);
+    }
+
+    function onResize() {
+      if (!renderer || !camera) return;
+      const wrap = document.getElementById('viewport-wrap');
+      camera.aspect = wrap.clientWidth / wrap.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!renderer || !scene || !camera) return;
+
+      // Smooth damping
+      camState.theta += (camState.goalTheta - camState.theta) * 0.09;
+      camState.phi += (camState.goalPhi - camState.phi) * 0.09;
+      camState.radius += (camState.goalRadius - camState.radius) * 0.09;
+      camState.target.lerp(camState.goalTarget, 0.09);
+
+      camera.position.x = camState.target.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta);
+      camera.position.y = camState.target.y + camState.radius * Math.cos(camState.phi);
+      camera.position.z = camState.target.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta);
+      camera.lookAt(camState.target);
+
+      // Pulse fault beacon if GenAI fault active
+      if (faultBeacon && faultBeacon.visible) {
+        const s = 1 + 0.25 * Math.sin(Date.now() * 0.008);
+        faultBeacon.scale.set(s, s, s);
+      }
+
+      const wrap = document.getElementById('viewport-wrap');
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+
+      if (state.viewMode === 'VR') {
+        // True Stereoscopic VR Split-Screen rendering
+        renderer.setScissorTest(true);
+        const halfW = Math.floor(w / 2);
+        camera.aspect = halfW / h;
+        camera.updateProjectionMatrix();
+
+        // Left eye
+        renderer.setViewport(0, 0, halfW, h);
+        renderer.setScissor(0, 0, halfW, h);
+        renderer.render(scene, camera);
+
+        // Right eye subtle IPD offset
+        const savedX = camera.position.x;
+        camera.position.x += 0.09;
+        camera.lookAt(camState.target);
+        renderer.setViewport(halfW, 0, w - halfW, h);
+        renderer.setScissor(halfW, 0, w - halfW, h);
+        renderer.render(scene, camera);
+        camera.position.x = savedX;
+        renderer.setScissorTest(false);
+      } else {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setViewport(0, 0, w, h);
+        renderer.render(scene, camera);
+      }
+
+      // Project 3D Hotspots to screen
+      hotspots.forEach(hp => {
+        const pin = document.getElementById(`pin-${hp.id}`);
+        if (!pin) return;
+        if (state.viewMode === 'VR') {
+          pin.style.display = 'none';
+          return;
+        }
+        const v = hp.pos.clone().project(camera);
+        if (v.z > 1) {
+          pin.style.display = 'none';
+        } else {
+          pin.style.display = 'flex';
+          pin.style.left = `${(v.x * 0.5 + 0.5) * w}px`;
+          pin.style.top = `${(-v.y * 0.5 + 0.5) * h}px`;
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. MODE SWITCHING: 3D / VR SPLIT / WEBAR LIVE CAMERA
+    // =========================================================================
+    let arStream = null;
+    async function setViewMode(mode) {
+      playSFX('click');
+      state.viewMode = mode;
+      document.getElementById('btn-mode-vr').classList.toggle('active', mode === '3D');
+      document.getElementById('btn-mode-stereo').classList.toggle('active', mode === 'VR');
+      document.getElementById('btn-mode-ar').classList.toggle('active', mode === 'AR');
+
+      document.getElementById('vr-divider').style.display = mode === 'VR' ? 'block' : 'none';
+      document.getElementById('ar-hud').style.display = mode === 'AR' ? 'block' : 'none';
+
+      const video = document.getElementById('ar-video');
+      const simBg = document.getElementById('ar-sim-backdrop');
+
+      if (mode === 'AR') {
+        try {
+          if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            arStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            video.srcObject = arStream;
+            video.style.display = 'block';
+            simBg.style.display = 'none';
+            document.getElementById('ar-status-text').textContent = 'WebAR KAMERA LANGSUNG AKTIF — Putar & periksa komponen instalasi pada ruang nyata Anda';
+          } else {
+            throw new Error('No camera API');
+          }
+        } catch (err) {
+          // Graceful AR studio overlay fallback for desktops without camera
+          video.style.display = 'none';
+          simBg.style.display = 'block';
+          document.getElementById('ar-status-text').textContent = 'WebAR STUDIO SIMULASI (Kamera tidak tersedia) — Model 3D siap diinspeksi skala nyata';
+        }
+      } else {
+        video.style.display = 'none';
+        simBg.style.display = 'none';
+        if (arStream) {
+          arStream.getTracks().forEach(t => t.stop());
+          arStream = null;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. ENGINEERING INTERACTION LOGIC (5 ACTIVE DECISION POINTS)
+    // =========================================================================
+    function switchTab(name) {
+      playSFX('click');
+      ['interaksi', 'genai', 'lokal', 'audit'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('active', t === name);
+        document.getElementById(`pane-${t}`).style.display = (t === name) ? 'flex' : 'none';
+      });
+    }
+
+    function toggleBool(prop) {
+      playSFX('click');
+      state[prop] = !state[prop];
+      if (prop === 'rccbInstalled') {
+        const b = document.getElementById('btn-rccb');
+        b.textContent = state.rccbInstalled ? 'TERPASANG (30 mA)' : 'NONAKTIF';
+        b.classList.toggle('btn-teal', state.rccbInstalled);
+      }
+      if (prop === 'busbarSeparated') {
+        const b = document.getElementById('btn-busbar');
+        b.textContent = state.busbarSeparated ? 'TERPISAH (PUIL)' : 'TERGABUNG';
+        b.classList.toggle('btn-teal', state.busbarSeparated);
+      }
+      updateSystem('phb');
+    }
+
+    function toggleLamp(which) {
+      playSFX('click');
+      state.lampTested = true;
+      if (which === 'main') state.lampMainOn = !state.lampMainOn;
+      if (which === 'tukar') state.lampTukarOn = !state.lampTukarOn;
+      document.getElementById('btn-sw-main').textContent = `Sakelar Utama: ${state.lampMainOn ? 'ON' : 'OFF'}`;
+      document.getElementById('btn-sw-tukar').textContent = `Sakelar Tukar: ${state.lampTukarOn ? 'ON' : 'OFF'}`;
+      updateSystem('switch');
+    }
+
+    function evaluateCompliance() {
+      const p1 = (state.mcbLight === 6 && state.mcbOutlet === 10 && state.rccbInstalled && state.busbarSeparated);
+      const p2 = (state.conduitType === 'pvc_hi' && state.conduitRoute === 'aligned');
+      const p3 = (state.switchWire === 'phase' && state.lampTested);
+      const p4 = (state.outletType === 'grounded' && state.outletHeight === 'safe');
+      const p5 = (state.meggerTested && state.meggerValue >= 0.5 && state.rccbTested);
+      return { p1, p2, p3, p4, p5 };
+    }
+
+    function updateSystem(changedArea) {
+      state.mcbLight = parseInt(document.getElementById('sel-mcb-light').value, 10);
+      state.mcbOutlet = parseInt(document.getElementById('sel-mcb-outlet').value, 10);
+      state.conduitType = document.getElementById('sel-conduit-type').value;
+      state.conduitRoute = document.getElementById('sel-conduit-route').value;
+      state.switchWire = document.getElementById('sel-switch-wire').value;
+      state.outletType = document.getElementById('sel-outlet-type').value;
+      state.outletHeight = document.getElementById('sel-outlet-height').value;
+
+      // Update 3D Visuals in Real-Time
+      if (rccbMesh) rccbMesh.visible = state.rccbInstalled;
+      if (mcbLightLever) mcbLightLever.material.color.setHex(state.mcbLight === 6 ? 0x22c55e : 0xef4444);
+      if (mcbOutletLever) mcbOutletLever.material.color.setHex(state.mcbOutlet === 10 ? 0x22c55e : 0xef4444);
+      if (busbarBadgeMesh) busbarBadgeMesh.material.color.setHex(state.busbarSeparated ? 0x22c55e : 0xef4444);
+
+      if (conduitAlignedGroup && conduitDiagonalGroup) {
+        const goodConduit = (state.conduitType === 'pvc_hi' && state.conduitRoute === 'aligned');
+        conduitAlignedGroup.visible = goodConduit;
+        conduitDiagonalGroup.visible = !goodConduit;
+      }
+
+      if (lampMainLight && lampMainBulb) {
+        const active = state.lampMainOn && !state.rccbTripped;
+        lampMainLight.intensity = active ? 2.4 : 0;
+        lampMainBulb.material.emissive.setHex(active ? 0xffd166 : 0x000000);
+        lampMainBulb.material.emissiveIntensity = active ? 1.2 : 0;
+      }
+      if (lampTukarLight && lampTukarBulb) {
+        const active = state.lampTukarOn && !state.rccbTripped;
+        lampTukarLight.intensity = active ? 2.1 : 0;
+        lampTukarBulb.material.emissive.setHex(active ? 0x7dd3fc : 0x000000);
+        lampTukarBulb.material.emissiveIntensity = active ? 1.1 : 0;
+      }
+
+      if (outletGroundPin && outletCoverMesh) {
+        outletGroundPin.visible = (state.outletType === 'grounded');
+        outletCoverMesh.visible = (state.outletType === 'grounded');
+      }
+
+      const c = evaluateCompliance();
+
+      // Update Feedback Boxes & Badges
+      setPointUI(1, c.p1,
+        'Tepat! MCB 6 A (penerangan 1,5 mm²) & 10 A (stop kontak 2,5 mm²) sesuai KHA PUIL, RCCB 30 mA melindungi dinding kayu dari arus bocor, dan busbar N–PE terpisah.',
+        'Periksa ulang: sesuaikan MCB penerangan 6 A, stop kontak 10 A, aktifkan RCCB 30 mA untuk proteksi rumah kayu, dan pisahkan busbar N serta PE.'
+      );
+      setPointUI(2, c.p2,
+        'Tepat! Pipa konduit PVC flame-retardant melindungi struktur kayu dari bahaya busur api, dan rute sejajar balok melestarikan ukiran Pucuak Rabuang.',
+        'Peringatan K3 & Lokal: gunakan pipa konduit PVC high-impact tahan api dan arahkan rute sejajar balok di atas ukiran agar aman sekaligus rapi sesuai PUIL.'
+      );
+      setPointUI(3, c.p3,
+        'Tepat! Sakelar memutus penghantar Fasa (L) sehingga fiting lampu bebas tegangan saat OFF, dan kedua titik penerangan telah diuji berfungsi normal.',
+        state.switchWire === 'phase'
+          ? 'Polaritas Fasa (L) sudah benar. Klik tombol Sakelar Utama & Sakelar Tukar di atas untuk menguji penyalaan lampu 3D.'
+          : 'Bahaya sengatan! Sakelar tidak boleh memutus Netral (N). Ubah ke pemutusan kabel Fasa (L) lalu uji sakelar.'
+      );
+      setPointUI(4, c.p4,
+        'Tepat! Stop kontak bertanah (PE Kuning-Hijau) berpenutup pengaman IP44 pada ketinggian aman melindungi penghuni di area lembap.',
+        'Tingkatkan keselamatan: gunakan stop kontak bertanah (PE) dengan penutup pengaman dan pastikan ketinggian pemasangan aman dari jangkauan anak/percikan air.'
+      );
+      setPointUI(5, c.p5,
+        `Lulus commissioning! Tahanan isolasi ${state.meggerValue.toFixed(2)} MΩ (≥ 0,5 MΩ sesuai PUIL) dan tombol TEST RCCB 30 mA merespons trip dengan baik.`,
+        'Jalankan uji tahanan isolasi (megger) setelah memperbaiki jalur pipa/PHB, lalu verifikasi fungsi trip RCCB 30 mA.'
+      );
+
+      // Progress & Score calculation (5 points * 16 pts = 80 pts + GenAI case 20 pts = 100 pts)
+      const doneArr = [c.p1, c.p2, c.p3, c.p4, c.p5];
+      const doneCount = doneArr.filter(Boolean).length;
+      const baseScore = doneCount * 16;
+      const aiBonus = Math.min(20, state.casesCorrect * 20);
+      const totalScore = baseScore + aiBonus;
+
+      document.getElementById('score-display').textContent = totalScore;
+      document.getElementById('prog-text').textContent = `${doneCount} / 5 Selesai`;
+      document.getElementById('prog-fill').style.width = `${(doneCount / 5) * 100}%`;
+
+      // Update Top HUD Telemetry
+      const hudSafety = document.getElementById('hud-safety');
+      hudSafety.textContent = (c.p1 && c.p4) ? 'AMAN (PUIL + K3)' : 'RISIKO PROTEKSI';
+      hudSafety.className = `metric-val ${(c.p1 && c.p4) ? 'ok' : 'err'}`;
+
+      const hudLocal = document.getElementById('hud-local');
+      hudLocal.textContent = c.p2 ? 'TERJAGA (Konduit Rapi)' : 'UKIRAN/KAYU BERISIKO';
+      hudLocal.className = `metric-val ${c.p2 ? 'ok' : 'warn'}`;
+
+      const hudPower = document.getElementById('hud-power');
+      hudPower.textContent = state.rccbTripped ? 'TRIP AMAN (RCCB Uji)' : 'AKTIF 220V / 1 Fasa';
+      hudPower.className = `metric-val ${state.rccbTripped ? 'warn' : 'ok'}`;
+
+      if (changedArea && doneArr[['phb','conduit','switch','outlet','tester'].indexOf(changedArea)]) {
+        playSFX('success');
+      }
+    }
+
+    function setPointUI(num, isOk, goodText, badText) {
+      const badge = document.getElementById(`badge-${num}`);
+      const fb = document.getElementById(`fb-${num}`);
+      const pin = document.getElementById(`pin-${num}`);
+      if (badge) {
+        badge.textContent = isOk ? 'Sesuai PUIL' : 'Perlu Perbaikan';
+        badge.className = `tag ${isOk ? 'ok' : 'warn'}`;
+      }
+      if (fb) {
+        fb.textContent = isOk ? goodText : badText;
+        fb.className = `feedback-box ${isOk ? 'good' : 'bad'}`;
+      }
+      if (pin) {
+        pin.classList.toggle('done', isOk);
+      }
+    }
+
+    function runMeggerTest() {
+      playSFX('beep');
+      focusCamera('tester');
+      state.meggerTested = true;
+      const goodWiring = (state.conduitType === 'pvc_hi' && state.busbarSeparated && state.outletType === 'grounded');
+      state.meggerValue = goodWiring ? (185 + Math.random() * 45) : (0.18 + Math.random() * 0.14);
+
+      const hudM = document.getElementById('hud-megger');
+      if (goodWiring) {
+        hudM.textContent = `${state.meggerValue.toFixed(1)} MΩ (LULUS)`;
+        hudM.className = 'metric-val ok';
+        if (meggerScreenMesh) meggerScreenMesh.material.emissive.setHex(0x16a34a);
+        playSFX('success');
+        speakGuide(`Hasil ukur tahanan isolasi sebesar ${Math.round(state.meggerValue)} mega ohm. Memenuhi persyaratan minimum PUIL nol koma lima mega ohm.`);
+      } else {
+        hudM.textContent = `${state.meggerValue.toFixed(2)} MΩ (GAGAL < 0,5)`;
+        hudM.className = 'metric-val err';
+        if (meggerScreenMesh) meggerScreenMesh.material.emissive.setHex(0xdc2626);
+        playSFX('warn');
+        speakGuide('Peringatan! Tahanan isolasi di bawah standar nol koma lima mega ohm. Periksa kembali pipa konduit, pemisahan busbar, dan pembumian stop kontak.');
+      }
+      updateSystem('tester');
+    }
+
+    function runRccbTripTest() {
+      focusCamera('phb');
+      if (!state.rccbInstalled) {
+        playSFX('warn');
+        document.getElementById('fb-5').textContent = 'Uji trip gagal: RCCB 30 mA belum terpasang di Panel PHB (Titik 1). Pasang RCCB terlebih dahulu!';
+        document.getElementById('fb-5').className = 'feedback-box bad';
+        return;
+      }
+      playSFX('click');
+      state.rccbTested = true;
+      state.rccbTripped = true;
+      updateSystem('tester');
+      setTimeout(() => {
+        state.rccbTripped = false;
+        playSFX('success');
+        updateSystem('tester');
+      }, 1800);
+    }
+
+    // =========================================================================
+    // 7. FUNCTIONAL GENAI ENGINE (VISUAL FAULT SYNTHESIZER + OPTIONAL GEMINI API)
+    // =========================================================================
+    const genAIScenarios = [
+      {
+        topic: 'insulation',
+        targetPoint: 2,
+        title: 'Kasus GenAI #1: Tahanan Isolasi Turun di Dinding Kayu Lembap',
+        diff: 'Analisis K3 & PUIL',
+        narrative: 'Saat musim hujan di rumah tinggal berstruktur kayu, hasil ukur megger pada grup penerangan turun menjadi 0,22 MΩ. Indikator merah menyala di area jalur kabel atas dinding karena kabel NYA terpasang terbuka tanpa pipa konduit dan tersentuh kelembapan kayu.',
+        options: [
+          'A. Menaikkan rating MCB dari 6 A menjadi 20 A agar tidak mudah jatuh saat hujan.',
+          'B. Mengganti penghantar yang rusak, memasang pipa konduit PVC high-impact flame-retardant dengan T-Dus tertutup mengikuti balok struktur, lalu menguji ulang megger hingga ≥ 0,5 MΩ.',
+          'C. Melepas RCCB 30 mA sementara waktu supaya lampu ruang tengah tetap menyala.'
+        ],
+        correctIdx: 1,
+        explanation: 'Tepat! Sesuai PUIL 2011/2020, tahanan isolasi minimum ialah 0,5 MΩ. Pada dinding kayu vernakular, pipa konduit PVC tahan api dan kotak sambung tertutup wajib digunakan untuk mencegah kelembapan serta risiko kebakaran akibat arus bocor.'
+      },
+      {
+        topic: 'overload',
+        targetPoint: 1,
+        title: 'Kasus GenAI #2: Penghantar Panas pada Grup Stop Kontak Dapur',
+        diff: 'Evaluasi KHA & MCB',
+        narrative: 'Pemilik rumah mengeluhkan kabel NYM 2,5 mm² di panel PHB terasa hangat saat pemanas air dan penanak nasi menyala bersamaan, namun MCB tidak kunjung memutus arus. Inspeksi menunjukkan MCB grup stop kontak terpasang 32 A.',
+        options: [
+          'A. Mengganti MCB grup stop kontak menjadi 10 A (atau maks. 16 A sesuai KHA kabel 2,5 mm²) serta membagi beban besar pada grup terpisah.',
+          'B. Membiarkan MCB 32 A karena beban tidak pernah padam dan dianggap lebih nyaman.',
+          'C. Menyambung langsung kabel fasa tanpa melalui MCB agar tidak ada rugi tegangan.'
+        ],
+        correctIdx: 0,
+        explanation: 'Tepat! Prinsip koordinasi proteksi PUIL mensyaratkan arus nominal MCB (In) harus lebih kecil atau sama dengan Kuat Hantar Arus (KHA) kabel (Iz). MCB 32 A pada kabel 2,5 mm² gagal melindungi kabel dari panas berlebih yang berbahaya bagi rumah kayu.'
+      },
+      {
+        topic: 'polarity',
+        targetPoint: 3,
+        title: 'Kasus GenAI #3: Bahaya Sengatan Saat Mengganti Lampu Padam',
+        diff: 'Analisis Polaritas',
+        narrative: 'Meskipun sakelar ruang tengah sudah berada pada posisi OFF dan lampu padam, pengujian test pen pada bagian tengah fiting lampu menunjukkan lampu indikator test pen menyala terang.',
+        options: [
+          'A. Kondisi normal karena tegangan sisa lampu LED.',
+          'B. Sakelar keliru memutus kabel Netral (N/Biru) sehingga Fasa (L) tetap mengalir ke fiting; pengawatan harus diubah agar sakelar memutus Fasa (L).',
+          'C. Cukup melapisi sakelar dengan selotip listrik tanpa mengubah pengawatan.'
+        ],
+        correctIdx: 1,
+        explanation: 'Tepat! Sesuai ketentuan keselamatan PUIL, sakelar wajib memutus penghantar Fasa (L) dan bagian ulir luar fiting dihubungkan ke Netral (N) agar penghuni aman dari sengatan listrik saat mengganti lampu.'
+      },
+      {
+        topic: 'grounding',
+        targetPoint: 4,
+        title: 'Kasus GenAI #4: Badan Kulkas Menyengat Ringan di Area Dapur',
+        diff: 'Proteksi Pembumian',
+        narrative: 'Penghuni rumah merasakan sengatan listrik ringan saat menyentuh bodi logam kulkas di dapur. Pemeriksaan di titik 4 menunjukkan stop kontak tidak memiliki klip arde dan kabel PE Kuning-Hijau belum terhubung ke busbar pembumian.',
+        options: [
+          'A. Mengganti stop kontak dengan jenis bertanah (PE) berpenutup IP44, menyambungkan PE Kuning-Hijau ke busbar pembumian terpisah, dan memastikan RCCB 30 mA aktif.',
+          'B. Menghubungkan terminal arde stop kontak langsung ke kabel Netral (N) di dalam kotak stop kontak.',
+          'C. Membalik posisi steker kulkas tanpa memperbaiki instalasi pembumian.'
+        ],
+        correctIdx: 0,
+        explanation: 'Tepat! Sistem pembumian (PE) yang terpisah dari Netral (N) dikombinasikan dengan RCCB 30 mA merupakan perlindungan ganda wajib terhadap sentuh tak langsung, khususnya pada peralatan berbadan logam di area lembap.'
+      }
+    ];
+
+    function saveApiKey() {
+      state.geminiApiKey = document.getElementById('gemini-key-input').value.trim();
+      document.getElementById('api-modal').style.display = 'none';
+      document.getElementById('genai-mode-badge').textContent = state.geminiApiKey ? 'Gemini API + 3D Sync' : 'Aktif (Terintegrasi)';
+      playSFX('success');
+    }
+
+    async function generateAICase() {
+      playSFX('beep');
+      const topic = document.getElementById('sel-genai-topic').value;
+      let pool = topic === 'random' ? genAIScenarios : genAIScenarios.filter(s => s.topic === topic);
+      let chosen = pool[Math.floor(Math.random() * pool.length)];
+
+      // Clone so we can optionally enrich narrative via live Gemini API if user provided a key
+      chosen = JSON.parse(JSON.stringify(chosen));
+
+      if (state.geminiApiKey) {
+        document.getElementById('case-title').textContent = 'Menyusun variasi kasus via Gemini API...';
+        try {
+          const prompt = `Buat narasi singkat (2 kalimat, bahasa Indonesia akademik teknis) variasi studi kasus gangguan instalasi listrik 1 fasa di rumah tinggal kayu vernakular tentang: ${chosen.title}. Jangan ubah jawaban benarnya.`;
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+          const data = await resp.json();
+          const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (aiText) chosen.narrative = aiText.trim();
+        } catch (e) {
+          // Fallback seamlessly to built-in scenario
+        }
+      }
+
+      state.activeFault = chosen;
+
+      // Visually mutate the 3D scene: place glowing red fault beacon & focus camera!
+      const targetHP = hotspots.find(h => h.id === chosen.targetPoint);
+      if (targetHP && faultBeacon) {
+        faultBeacon.position.copy(targetHP.pos);
+        faultBeacon.visible = true;
+        focusCamera(targetHP.key);
+      }
+      document.querySelectorAll('.hotspot-pin').forEach(p => p.classList.remove('fault'));
+      const pinEl = document.getElementById(`pin-${chosen.targetPoint}`);
+      if (pinEl) pinEl.classList.add('fault');
+
+      // Render Case UI
+      document.getElementById('case-title').textContent = chosen.title;
+      document.getElementById('case-diff').textContent = chosen.diff;
+      document.getElementById('case-diff').className = 'tag err';
+      document.getElementById('case-narrative').textContent = chosen.narrative;
+      document.getElementById('genai-case-box').className = 'card fault-card';
+
+      const optWrap = document.getElementById('case-options');
+      optWrap.innerHTML = '';
+      chosen.options.forEach((optText, idx) => {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.style.textAlign = 'left';
+        b.style.fontWeight = '500';
+        b.textContent = optText;
+        b.onclick = () => submitAICaseAnswer(idx);
+        optWrap.appendChild(b);
+      });
+
+      const fb = document.getElementById('case-feedback');
+      fb.style.display = 'none';
+      speakGuide(`Skenario gangguan baru telah dibangkitkan pada titik ${chosen.targetPoint}. Silakan amati indikator merah di ruang tiga dimensi dan pilih tindakan perbaikan yang sesuai standar PUIL.`);
+    }
+
+    function submitAICaseAnswer(idx) {
+      if (!state.activeFault) return;
+      const fb = document.getElementById('case-feedback');
+      fb.style.display = 'block';
+      state.casesCompleted += 1;
+
+      if (idx === state.activeFault.correctIdx) {
+        state.casesCorrect += 1;
+        playSFX('success');
+        fb.className = 'feedback-box good';
+        fb.textContent = state.activeFault.explanation;
+        document.getElementById('genai-case-box').className = 'card';
+        document.getElementById('case-diff').textContent = 'Teratasi';
+        document.getElementById('case-diff').className = 'tag ok';
+        if (faultBeacon) faultBeacon.visible = false;
+        document.querySelectorAll('.hotspot-pin').forEach(p => p.classList.remove('fault'));
+        speakGuide('Diagnosis Anda tepat. Gangguan berhasil diatasi sesuai standar PUIL.');
+      } else {
+        playSFX('warn');
+        fb.className = 'feedback-box bad';
+        fb.textContent = 'Kurang tepat! Pilihan tersebut melanggar kaidah keselamatan PUIL 2011/2020 dan berpotensi memicu bahaya sengatan atau kebakaran pada struktur kayu. Coba analisis ulang opsi lainnya.';
+      }
+
+      document.getElementById('genai-stats').innerHTML =
+        `Kasus diselesaikan: <strong>${state.casesCompleted}</strong> | Diagnosis tepat: <strong>${state.casesCorrect}</strong>`;
+      updateSystem(null);
+    }
+
+    // =========================================================================
+    // 8. AUTOMATED PUIL & LOCAL-WISDOM DIAGNOSTIC AUDIT
+    // =========================================================================
+    function runFullAudit() {
+      playSFX('beep');
+      const c = evaluateCompliance();
+      const score = parseInt(document.getElementById('score-display').textContent, 10);
+      const gradeEl = document.getElementById('audit-grade');
+
+      let predikat = 'Perlu Perbaikan';
+      let cls = 'err';
+      if (score >= 85) { predikat = 'Sangat Baik (Layak Operasi)'; cls = 'ok'; }
+      else if (score >= 65) { predikat = 'Baik (Revisi Minor)'; cls = 'warn'; }
+      gradeEl.textContent = `${score}/100 • ${predikat}`;
+      gradeEl.className = `tag ${cls}`;
+
+      const items = [
+        { ok: c.p1, name: 'Panel PHB (MCB 6A/10A, RCCB 30 mA, Busbar N–PE Terpisah)' },
+        { ok: c.p2, name: 'Jalur Pipa Konduit Flame-Retardant & Pelestarian Ukiran Kayu' },
+        { ok: c.p3, name: 'Polaritas Sakelar Pemutus Fasa (L) & Uji Fungsi Lampu' },
+        { ok: c.p4, name: 'Stop Kontak Bertanah (PE) IP44 & Ketinggian Aman' },
+        { ok: c.p5, name: 'Testing & Commissioning (Megger ≥ 0,5 MΩ & Uji Trip RCCB)' },
+        { ok: state.casesCorrect > 0, name: 'Penyelesaian Latihan Troubleshooting Visual GenAI' }
+      ];
+
+      let html = `<p style="margin-bottom:8px;"><strong>Ringkasan Audit Sistem Instalasi 1 Fasa:</strong></p>`;
+      items.forEach(it => {
+        html += `<div style="margin-bottom:5px;padding:6px 8px;border-radius:6px;background:rgba(0,0,0,0.22);border-left:3px solid ${it.ok ? '#22c55e' : '#ef4444'};">
+          <strong>${it.ok ? '[LULUS]' : '[REVISI]'}</strong> ${it.name}
+        </div>`;
+      });
+
+      const rec = score >= 85
+        ? 'Rancangan dan pengujian instalasi Anda telah memenuhi seluruh syarat keselamatan PUIL 2011/2020 serta selaras dengan perlindungan material kayu dan estetika arsitektur rumah tinggal lokal.'
+        : 'Selesaikan butir berstatus [REVISI] pada tab 5 Interaksi atau GenAI Kasus agar sistem dinyatakan layak operasi sebelum energisasi penuh.';
+      html += `<div class="feedback-box ${score >= 85 ? 'good' : 'bad'}" style="margin-top:10px;"><strong>Rekomendasi Pedagogis GenAI:</strong> ${rec}</div>`;
+
+      document.getElementById('audit-output').innerHTML = html;
+      playSFX(score >= 85 ? 'success' : 'warn');
+    }
+
+    // Initialize Scene & Default UI State
+    window.addEventListener('DOMContentLoaded', () => {
+      init3D();
+      updateSystem(null);
+    });
+  </script>
+</body>
+</html>
